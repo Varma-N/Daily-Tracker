@@ -1,7 +1,7 @@
 {
-  "name": "Daily",
-  "short_name": "Daily",
-  "description": "A quiet daily streak tracker.",
+  "name": "Vow",
+  "short_name": "Vow",
+  "description": "A solemn promise to your daily discipline. Track your unbroken streaks.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
