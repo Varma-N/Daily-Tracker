@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f5f5f3" />
+    <title>Daily Tracker</title>
+
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" />
+    <link rel="apple-touch-icon" href="./icon.svg" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Daily" />
+
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #f5f5f3;
+            --card: #ffffff;
+            --ink: #17181c;
+            --muted: #a3a3ab;
+            --line: #ebebe8;
+            --green: #16a34a;
+            --green-soft: rgba(22, 163, 74, .11);
+            --green-ring: rgba(22, 163, 74, .15);
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 16px;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .screen {
+            width: 100%;
+            max-width: 380px;
+        }
+
+        .screen[hidden] {
+            display: none;
+        }
+
+        /* ── auth ───────────────────────────── */
+        .auth-card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            padding: 28px 24px;
+            box-shadow: 0 10px 30px -18px rgba(0, 0, 0, .18);
+        }
+
+        .auth-logo {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 18px;
+        }
+
+        .auth-card h1 {
+            margin: 0 0 4px;
+            font-size: 22px;
+            letter-spacing: -.02em;
+        }
+
+        .auth-card p {
+            margin: 0 0 20px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .auth-card input {
+            width: 100%;
+            padding: 11px 13px;
+            margin-bottom: 10px;
+            border: 1px solid var(--line);
+            border-radius: 11px;
+            background: #fafaf8;
+            color: var(--ink);
+            font: inherit;
+            font-size: 14px;
+        }
+
+        .auth-card input:focus {
+            outline: none;
+            border-color: var(--green);
+            box-shadow: 0 0 0 3px var(--green-ring);
+        }
+
+        .auth-card button[type=submit] {
+            width: 100%;
+            padding: 11px;
+            margin-top: 4px;
+            border: none;
+            border-radius: 11px;
+            background: var(--green);
+            color: #fff;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity .15s ease, transform .1s ease;
+        }
+
+        .auth-card button[type=submit]:active {
+            transform: scale(.98);
+        }
+
+        .auth-card button[type=submit]:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .auth-switch {
+            display: block;
+            width: 100%;
+            margin-top: 14px;
+            border: none;
+            background: none;
+            color: var(--green);
+            font: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        .auth-msg {
+            margin-top: 12px;
+            padding: 9px 11px;
+            border-radius: 9px;
+            font-size: 12px;
+            line-height: 1.4;
+            display: none;
+        }
+
+        .auth-msg.error {
+            display: block;
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+
+        .auth-msg.info {
+            display: block;
+            background: var(--green-soft);
+            color: var(--green);
+        }
+
+        /* ── tracker ────────────────────────── */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .brand {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .streak {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 13px 5px 8px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            background: var(--card);
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1;
+            transition: color .25s ease, background .25s ease, border-color .25s ease, box-shadow .25s ease;
+        }
+
+        .streak .flame {
+            width: 20px;
+            height: 20px;
+            display: block;
+        }
+
+        .streak .flame path {
+            fill: transparent;
+            stroke: currentColor;
+            stroke-width: 1.7;
+            stroke-linejoin: round;
+            stroke-linecap: round;
+            transition: fill .25s ease, stroke .25s ease, stroke-width .25s ease;
+        }
+
+        .streak.active {
+            color: #c2410c;
+            background: #fff6ec;
+            border-color: rgba(234, 88, 12, .22);
+            box-shadow: 0 3px 14px -4px rgba(234, 88, 12, .35);
+        }
+
+        .streak.active .flame path {
+            fill: url(#flameGrad);
+            stroke: #fb923c;
+            stroke-width: 1;
+        }
+
+        .streak.active .flame {
+            filter: drop-shadow(0 0 6px rgba(251, 146, 60, .45));
+        }
+
+        .best {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 11px 5px 8px;
+            border-radius: 999px;
+            border: 1px solid rgba(202, 138, 4, .22);
+            border-color: rgba(250, 204, 21, .22);
+            background: rgba(250, 204, 21, .09);
+            color: #facc15;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            transition: opacity .25s ease;
+        }
+
+        .best svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .best[hidden] {
+            display: none;
+        }
+
+        .signout {
+            width: 32px;
+            height: 32px;
+            display: grid;
+            place-items: center;
+            border-radius: 9px;
+            border: 1px solid var(--line);
+            background: var(--card);
+            color: var(--muted);
+            cursor: pointer;
+            transition: color .15s ease, background .15s ease;
+        }
+
+        .signout:hover {
+            color: var(--ink);
+            background: #f7f7f5;
+        }
+
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .nav h2 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: -.01em;
+        }
+
+        .iconbtn {
+            width: 34px;
+            height: 34px;
+            display: grid;
+            place-items: center;
+            border-radius: 11px;
+            border: 1px solid var(--line);
+            background: var(--card);
+            color: var(--ink);
+            cursor: pointer;
+            transition: background .15s ease, transform .1s ease;
+        }
+
+        .iconbtn:hover {
+            background: #f7f7f5;
+        }
+
+        .iconbtn:active {
+            transform: scale(.93);
+        }
+
+        .iconbtn.small {
+            width: 28px;
+            height: 28px;
+            border-radius: 9px;
+            color: var(--muted);
+        }
+
+        .iconbtn.small:hover {
+            color: var(--ink);
+        }
+
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            padding: 0 10px;
+            margin-bottom: 6px;
+        }
+
+        .weekdays span {
+            text-align: center;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .08em;
+            color: var(--muted);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            padding: 10px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, .03), 0 10px 30px -18px rgba(0, 0, 0, .18);
+        }
+
+        .day {
+            position: relative;
+            aspect-ratio: 1;
+            display: grid;
+            place-items: center;
+            padding: 0;
+            border: 1.5px solid transparent;
+            border-radius: 12px;
+            background: transparent;
+            color: var(--ink);
+            font: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+            transition: background .16s ease, border-color .16s ease, color .16s ease,
+                box-shadow .16s ease, transform .1s ease;
+        }
+
+        .day.blank {
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .day:hover:not(.future) {
+            background: #f4f4f2;
+        }
+
+        .day:active:not(.future) {
+            transform: scale(.92);
+        }
+
+        .day.future {
+            color: #cdcdd3;
+            cursor: default;
+        }
+
+        .day.done {
+            background: var(--green-soft);
+        }
+
+        .day.done .tick {
+            opacity: 1;
+            transform: rotate(42deg) scale(1);
+        }
+
+        .day.today {
+            border-color: var(--green);
+            box-shadow: 0 0 0 2px var(--green-ring);
+            color: var(--green);
+            font-weight: 700;
+        }
+
+        .tick {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 4px;
+            height: 8px;
+            border-right: 1.6px solid var(--green);
+            border-bottom: 1.6px solid var(--green);
+            border-radius: 1px;
+            opacity: 0;
+            transform: rotate(42deg) scale(.35);
+            transition: opacity .16s ease, transform .16s cubic-bezier(.34, 1.56, .64, 1);
+            pointer-events: none;
+        }
+
+        .dot {
+            position: absolute;
+            bottom: 7px;
+            left: 7px;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: var(--green);
+            opacity: .55;
+            transform: scale(0);
+            transition: transform .16s ease;
+            pointer-events: none;
+        }
+
+        .day.has-note .dot {
+            transform: scale(1);
+        }
+
+        .footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 12px;
+            padding: 0 4px;
+            min-height: 28px;
+        }
+
+        .footer span {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .footer-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ghost {
+            border: none;
+            background: none;
+            font: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--green);
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+
+        .ghost:hover {
+            background: var(--green-soft);
+        }
+
+        /* ── modal ──────────────────────────── */
+        .modal {
+            position: fixed;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            z-index: 50;
+        }
+
+        .modal[hidden] {
+            display: none;
+        }
+
+        .modal-backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, .35);
+        }
+
+        .modal-card {
+            position: relative;
+            width: 100%;
+            max-width: 340px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            padding: 18px;
+            box-shadow: 0 20px 60px -20px rgba(0, 0, 0, .45);
+            animation: pop .16s ease;
+        }
+
+        @keyframes pop {
+            from {
+                opacity: 0;
+                transform: translateY(6px) scale(.98);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        .modal-date {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 10px;
+        }
+
+        .modal-card textarea {
+            width: 100%;
+            resize: none;
+            padding: 11px 12px;
+            font: inherit;
+            font-size: 14px;
+            line-height: 1.5;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: #fafaf8;
+            color: var(--ink);
+        }
+
+        .modal-card textarea:focus {
+            outline: none;
+            border-color: var(--green);
+            box-shadow: 0 0 0 3px var(--green-ring);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid var(--line);
+            border-radius: 11px;
+            background: var(--card);
+            color: var(--ink);
+            font: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .15s ease, transform .1s ease;
+        }
+
+        .btn:active {
+            transform: scale(.97);
+        }
+
+        .btn:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .btn.primary {
+            background: var(--green);
+            border-color: var(--green);
+            color: #fff;
+        }
+
+        .btn.full {
+            width: 100%;
+            flex: none;
+            margin-top: 8px;
+        }
+
+        .btn.danger {
+            color: #b91c1c;
+            border-color: rgba(185, 28, 28, .25);
+        }
+
+        .btn[hidden] {
+            display: none;
+        }
+
+        /* ── toast ──────────────────────────── */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 24px;
+            transform: translateX(-50%);
+            padding: 10px 16px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            background: #17181c;
+            color: #fff;
+            z-index: 60;
+            max-width: calc(100% - 40px);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .4);
+            animation: toastIn .18s ease;
+        }
+
+        .toast.error {
+            background: #b91c1c;
+        }
+
+        .toast[hidden] {
+            display: none;
+        }
+
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, 8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translate(-50%, 0);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                transition-duration: .01ms !important;
+                animation-duration: .01ms !important;
+            }
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0e0f12;
+                --card: #16181d;
+                --ink: #f2f3f5;
+                --muted: #7c7f8a;
+                --line: #24262d;
+                --green: #22c55e;
+                --green-soft: rgba(34, 197, 94, .13);
+                --green-ring: rgba(34, 197, 94, .18);
+            }
+
+            .day:hover:not(.future) {
+                background: #1d1f25;
+            }
+
+            .day.future {
+                color: #3a3d46;
+            }
+
+            .iconbtn:hover,
+            .signout:hover {
+                background: #1d1f25;
+            }
+
+            .streak.active {
+                background: #1f1710;
+                border-color: rgba(249, 115, 22, .28);
+            }
+
+            .auth-card input,
+            .modal-card textarea {
+                background: #0f1115;
+            }
+
+            .auth-msg.error {
+                background: #2a1414;
+                color: #fca5a5;
+            }
+
+            .btn.danger {
+                color: #fca5a5;
+                border-color: rgba(252, 165, 165, .25);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ═══════════ AUTH ═══════════ -->
+    <div id="authScreen" class="screen" hidden>
+        <div class="auth-card">
+            <div class="auth-logo">Daily</div>
+            <h1 id="authTitle">Welcome back</h1>
+            <p id="authSubtitle">Sign in to continue your streak.</p>
+
+            <form id="authForm" autocomplete="on">
+                <input id="email" type="email" placeholder="you@example.com" autocomplete="email" required />
+                <input id="password" type="password" placeholder="Password" autocomplete="current-password" required
+                    minlength="6" />
+                <button type="submit" id="authSubmit">Sign in</button>
+            </form>
+
+            <div id="authMessage" class="auth-msg"></div>
+            <button type="button" id="authSwitch" class="auth-switch">New here? Create an account</button>
+        </div>
+    </div>
+
+    <!-- ═══════════ TRACKER ═══════════ -->
+    <div id="trackerScreen" class="screen" hidden>
+        <div class="topbar">
+            <span class="brand">Daily</span>
+            <div class="topbar-right">
+                <div class="streak" id="streak" aria-live="polite">
+                    <svg class="flame" viewBox="0 0 24 24" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="flameGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#fbbf24" />
+                                <stop offset="55%" stop-color="#f97316" />
+                                <stop offset="100%" stop-color="#ef4444" />
+                            </linearGradient>
+                        </defs>
+                        <path
+                            d="M12 3c.5 3.5 5 5.8 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2.2-4.8.3 1.3 1 2.2 1.8 2.6C10.7 8.6 11.2 5.8 12 3z" />
+                    </svg>
+                    <span id="streakCount">0</span>
+                </div>
+
+                <!-- NEW: best-record pill -->
+                <div class="best" id="best" hidden aria-live="polite">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                        <path d="M4 22h16" />
+                        <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+                        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                    </svg>
+                    <span id="bestCount">0</span>
+                </div>
+
+                <button id="signOut" class="signout" aria-label="Sign out" title="Sign out">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="nav">
+            <button class="iconbtn" id="prev" aria-label="Previous month">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 18l-6-6 6-6" />
+                </svg>
+            </button>
+            <h2 id="monthLabel">—</h2>
+            <button class="iconbtn" id="next" aria-label="Next month">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18l6-6-6-6" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="weekdays" id="weekdays"></div>
+        <div class="grid" id="grid"></div>
+
+        <div class="footer">
+            <span id="stats"></span>
+            <div class="footer-actions">
+                <button class="ghost" id="todayBtn" hidden>Today</button>
+                <button class="iconbtn small" id="exportBtn" title="Export a backup" aria-label="Export a backup">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                </button>
+                <button class="iconbtn small" id="importBtn" title="Import a backup" aria-label="Import a backup">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                </button>
+                <input type="file" id="importFile" accept="application/json,.json" hidden />
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════ NOTE SHEET ═══════════ -->
+    <div id="noteModal" class="modal" hidden>
+        <div class="modal-backdrop" id="noteBackdrop"></div>
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="noteDate">
+            <div class="modal-date" id="noteDate">—</div>
+            <textarea id="noteText" rows="3" maxlength="500" placeholder="What did you do?"></textarea>
+            <div class="modal-actions">
+                <button class="btn" id="noteSkip">Skip</button>
+                <button class="btn primary" id="noteSave">Save</button>
+            </div>
+            <button class="btn danger full" id="noteDelete" hidden>Remove this mark</button>
+        </div>
+    </div>
+
+    <!-- ═══════════ TOAST ═══════════ -->
+    <div id="toast" class="toast" hidden></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script>
+        (() => {
+            'use strict';
+
+            /* ──────────────────────────────────────────────────────────
+               ⬇️ PASTE YOURS HERE — Project Settings → API
+               ────────────────────────────────────────────────────────── */
+            const SUPABASE_URL = 'https://hiwxcrnjcpiirblaleez.supabase.co';
+            const SUPABASE_ANON_KEY = 'sb_publishable_DZd85pMnnajefyFXd4PWgg_j3R_75EN';
+            /* ────────────────────────────────────────────────────────── */
+
+            const CACHE_PREFIX = 'daily-tracker:cache:v1:';
+            const NOTE_MAX = 500;
+
+            /* ── helpers ─────────────────────────── */
+            const $ = (s) => document.querySelector(s);
+            const pad2 = (n) => String(n).padStart(2, '0');
+            const iso = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+            function startOfToday() {
+                const d = new Date();
+                d.setHours(0, 0, 0, 0);
+                return d;
+            }
+            const todayKey = () => iso(startOfToday());
+
+            function dateLabel(key) {
+                const d = new Date(key + 'T00:00:00');
+                return d.toLocaleDateString(undefined, { weekday: 'short', month: 'long', day: 'numeric' });
+            }
+
+            /* ── supabase client ─────────────────── */
+            const { createClient } = window.supabase;
+            const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+            /* ── state ───────────────────────────── */
+            let state = { entries: {} };      // { 'YYYY-MM-DD': { note: '...' } }
+            let viewYear, viewMonth;
+            let currentUser = null;
+            let viewInitialized = false;      // the cleanup flag
+            let editingKey = null;
+
+            /* ── elements ────────────────────────── */
+            const els = {
+                authScreen: $('#authScreen'),
+                authTitle: $('#authTitle'),
+                authSub: $('#authSubtitle'),
+                authForm: $('#authForm'),
+                authSubmit: $('#authSubmit'),
+                authMsg: $('#authMessage'),
+                authSwitch: $('#authSwitch'),
+                email: $('#email'),
+                password: $('#password'),
+
+                tracker: $('#trackerScreen'),
+                streak: $('#streak'),
+                streakCount: $('#streakCount'),
+                best: $('#best'),
+                bestCount: $('#bestCount'),
+                signOut: $('#signOut'),
+                monthLabel: $('#monthLabel'),
+                weekdays: $('#weekdays'),
+                grid: $('#grid'),
+                stats: $('#stats'),
+                todayBtn: $('#todayBtn'),
+                prev: $('#prev'),
+                next: $('#next'),
+                exportBtn: $('#exportBtn'),
+                importBtn: $('#importBtn'),
+                importFile: $('#importFile'),
+
+                noteModal: $('#noteModal'),
+                noteBackdrop: $('#noteBackdrop'),
+                noteDate: $('#noteDate'),
+                noteText: $('#noteText'),
+                noteSave: $('#noteSave'),
+                noteSkip: $('#noteSkip'),
+                noteDelete: $('#noteDelete'),
+
+                toast: $('#toast'),
+            };
+
+            /* ── toast ───────────────────────────── */
+            let toastTimer = null;
+            function toast(message, type = 'info') {
+                els.toast.textContent = message;
+                els.toast.className = 'toast' + (type === 'error' ? ' error' : '');
+                els.toast.hidden = false;
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => { els.toast.hidden = true; }, 3200);
+            }
+
+            /* ── local read-cache (offline mirror) ─ */
+            const cacheKey = () => CACHE_PREFIX + (currentUser ? currentUser.id : 'anon');
+
+            function readCache() {
+                try {
+                    const raw = localStorage.getItem(cacheKey());
+                    if (!raw) return null;
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.entries && typeof parsed.entries === 'object') return parsed.entries;
+                } catch (_) { /* blocked or corrupt */ }
+                return null;
+            }
+
+            function writeCache() {
+                try {
+                    localStorage.setItem(cacheKey(), JSON.stringify({
+                        entries: state.entries,
+                        savedAt: Date.now(),
+                    }));
+                } catch (_) { /* private mode — ignore */ }
+            }
+
+            /* ── streak math ─────────────────────── */
+            const isMarked = (key) => !!state.entries[key];
+
+            function currentStreak() {
+                const cursor = startOfToday();
+                if (!isMarked(iso(cursor))) cursor.setDate(cursor.getDate() - 1);
+                let n = 0;
+                while (isMarked(iso(cursor))) {
+                    n += 1;
+                    cursor.setDate(cursor.getDate() - 1);
+                }
+                return n;
+            }
+
+            function longestStreak() {
+                const keys = Object.keys(state.entries).sort();
+                if (!keys.length) return 0;
+                let best = 1, run = 1;
+                for (let i = 1; i < keys.length; i++) {
+                    const prev = new Date(keys[i - 1] + 'T00:00:00');
+                    const cur = new Date(keys[i] + 'T00:00:00');
+                    const gap = Math.round((cur - prev) / 86400000);
+                    if (gap === 1) { run += 1; if (run > best) best = run; }
+                    else run = 1;
+                }
+                return best;
+            }
+
+            /* ── screen switching ────────────────── */
+            function showAuth() { els.authScreen.hidden = false; els.tracker.hidden = true; }
+            function showTracker() { els.authScreen.hidden = true; els.tracker.hidden = false; }
+
+            /* ── renderers ───────────────────────── */
+            function renderWeekdays() {
+                const labels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+                els.weekdays.innerHTML = '';
+                for (let i = 0; i < 7; i++) {
+                    const s = document.createElement('span');
+                    s.textContent = labels[i];
+                    els.weekdays.appendChild(s);
+                }
+            }
+
+            function renderMonthLabel() {
+                const d = new Date(viewYear, viewMonth, 1);
+                els.monthLabel.textContent = d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+            }
+
+            function renderStreak() {
+                const doneToday = isMarked(todayKey());
+                const n = currentStreak();
+                els.streak.classList.toggle('active', doneToday);
+                els.streakCount.textContent = n;
+                els.streak.setAttribute('aria-label',
+                    `Streak: ${n} ${n === 1 ? 'day' : 'days'}` + (doneToday ? '' : '. Mark today to keep it alive.'));
+                els.streak.title = `Current streak: ${n} ${n === 1 ? 'day' : 'days'}` +
+                    (doneToday ? ' 🔥' : ' — mark today to keep it alive');
+            }
+
+            function renderBest() {
+                const best = longestStreak();
+                els.best.hidden = best === 0;
+                els.bestCount.textContent = best;
+                els.best.setAttribute('aria-label',
+                    best === 0
+                        ? 'No best streak yet'
+                        : `Best streak: ${best} ${best === 1 ? 'day' : 'days'}`);
+                els.best.title = best === 0
+                    ? 'Best streak: none yet'
+                    : `Best streak: ${best} ${best === 1 ? 'day' : 'days'} 🏆`;
+            }
+
+            function renderGrid() {
+                const tKey = todayKey();
+                const monthPrefix = `${viewYear}-${pad2(viewMonth + 1)}-`;
+                els.grid.innerHTML = '';
+
+                const firstDay = new Date(viewYear, viewMonth, 1);
+                const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+                const offset = firstDay.getDay();
+
+                for (let i = 0; i < offset; i++) {
+                    const blank = document.createElement('div');
+                    blank.className = 'day blank';
+                    els.grid.appendChild(blank);
+                }
+
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const key = `${monthPrefix}${pad2(d)}`;
+                    const entry = state.entries[key];
+                    const isToday = key === tKey;
+                    const isDone = !!entry;
+                    const isFuture = key > tKey;
+
+                    const cell = document.createElement('button');
+                    cell.type = 'button';
+                    cell.className = 'day';
+                    cell.dataset.date = key;
+                    cell.disabled = isFuture;
+                    if (isToday) cell.classList.add('today');
+                    if (isDone) cell.classList.add('done');
+                    if (isFuture) cell.classList.add('future');
+                    if (entry && entry.note) cell.classList.add('has-note');
+
+                    cell.title = isFuture
+                        ? ''
+                        : isDone
+                            ? (entry.note ? entry.note : 'Tap to add a note')
+                            : 'Tap to mark';
+
+                    cell.setAttribute('aria-pressed', String(isDone));
+                    cell.setAttribute('aria-label',
+                        `${firstDay.toLocaleDateString(undefined, { month: 'long' })} ${d}` +
+                        (isToday ? ', today' : '') + (isDone ? ', marked done' : ''));
+                    cell.innerHTML =
+                        `<span class="num">${d}</span><span class="tick" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span>`;
+
+                    els.grid.appendChild(cell);
+                }
+            }
+
+            function renderStats() {
+                const t = startOfToday();
+                const monthPrefix = `${viewYear}-${pad2(viewMonth + 1)}-`;
+                const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+                let count = 0;
+                for (let d = 1; d <= daysInMonth; d++) {
+                    if (state.entries[`${monthPrefix}${pad2(d)}`]) count += 1;
+                }
+
+                let text = `${count} of ${daysInMonth} marked`;
+                if (!navigator.onLine) text += ' · offline';
+
+                els.stats.textContent = text;
+                els.todayBtn.hidden = (viewYear === t.getFullYear() && viewMonth === t.getMonth());
+            }
+
+            function render() {
+                renderMonthLabel();
+                renderStreak();
+                renderBest();
+                renderGrid();
+                renderStats();
+            }
+
+            /* ── database ────────────────────────── */
+            async function loadStreaks() {
+                const { data, error } = await sb.from('streaks').select('date, note');
+                if (error) {
+                    console.error('loadStreaks:', error);
+                    toast('Could not reach the server — showing your saved copy.', 'error');
+                    return;
+                }
+                state.entries = {};
+                for (const row of data) state.entries[row.date] = { note: row.note || '' };
+                writeCache();
+                render();
+            }
+
+            async function markDay(dateKey) {
+                if (!currentUser) return false;
+                const { error } = await sb.from('streaks')
+                    .upsert({ user_id: currentUser.id, date: dateKey }, { onConflict: 'user_id,date' });
+                if (error) {
+                    console.error('markDay:', error);
+                    toast(error.message || 'Could not mark that day.', 'error');
+                    return false;
+                }
+                if (!state.entries[dateKey]) state.entries[dateKey] = { note: '' };
+                writeCache();
+                return true;
+            }
+
+            async function saveNote(dateKey, note) {
+                if (!currentUser) return false;
+                const { error } = await sb.from('streaks')
+                    .upsert({ user_id: currentUser.id, date: dateKey, note: note || null },
+                        { onConflict: 'user_id,date' });
+                if (error) {
+                    console.error('saveNote:', error);
+                    toast(error.message || 'Could not save the note.', 'error');
+                    return false;
+                }
+                if (!state.entries[dateKey]) state.entries[dateKey] = { note: '' };
+                state.entries[dateKey].note = note || '';
+                writeCache();
+                return true;
+            }
+
+            async function unmarkDay(dateKey) {
+                if (!currentUser) return false;
+                const { error } = await sb.from('streaks')
+                    .delete()
+                    .eq('user_id', currentUser.id)
+                    .eq('date', dateKey);
+                if (error) {
+                    console.error('unmarkDay:', error);
+                    toast(error.message || 'Could not remove that mark.', 'error');
+                    return false;
+                }
+                delete state.entries[dateKey];
+                writeCache();
+                return true;
+            }
+
+            /* ── note sheet ──────────────────────── */
+            function openNoteEditor(dateKey) {
+                editingKey = dateKey;
+                els.noteDate.textContent = dateLabel(dateKey);
+                els.noteText.value = (state.entries[dateKey] && state.entries[dateKey].note) || '';
+                els.noteDelete.hidden = !state.entries[dateKey];
+                els.noteModal.hidden = false;
+                setTimeout(() => els.noteText.focus(), 40);
+            }
+
+            function closeNoteEditor() {
+                editingKey = null;
+                els.noteModal.hidden = true;
+            }
+
+            els.noteSkip.addEventListener('click', closeNoteEditor);
+            els.noteBackdrop.addEventListener('click', closeNoteEditor);
+
+            document.addEventListener('keydown', (event) => {
+                if (els.noteModal.hidden) return;
+                if (event.key === 'Escape') { event.preventDefault(); closeNoteEditor(); }
+            });
+
+            els.noteSave.addEventListener('click', async () => {
+                if (!editingKey) return;
+                const text = els.noteText.value.trim().slice(0, NOTE_MAX);
+                els.noteSave.disabled = true;
+                const ok = await saveNote(editingKey, text);
+                els.noteSave.disabled = false;
+                if (ok) { closeNoteEditor(); render(); toast('Saved', 'info'); }
+            });
+
+            els.noteDelete.addEventListener('click', async () => {
+                if (!editingKey) return;
+                els.noteDelete.disabled = true;
+                const ok = await unmarkDay(editingKey);
+                els.noteDelete.disabled = false;
+                if (ok) { closeNoteEditor(); render(); toast('Mark removed', 'info'); }
+            });
+
+            /* ── export / import ─────────────────── */
+            els.exportBtn.addEventListener('click', () => {
+                const payload = {
+                    app: 'daily-tracker',
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    entries: state.entries,
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `daily-tracker-${todayKey()}.json`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+                toast('Backup downloaded ✓', 'info');
+            });
+
+            els.importBtn.addEventListener('click', () => els.importFile.click());
+
+            els.importFile.addEventListener('change', async (event) => {
+                const file = event.target.files && event.target.files[0];
+                event.target.value = '';              // allow re-selecting the same file
+                if (!file) return;
+                if (!currentUser) { toast('Sign in first.', 'error'); return; }
+
+                let parsed;
+                try {
+                    parsed = JSON.parse(await file.text());
+                } catch (_) {
+                    toast('That file is not valid JSON.', 'error');
+                    return;
+                }
+
+                const src = parsed.entries || parsed.days || {};
+                const rows = [];
+                for (const [date, value] of Object.entries(src)) {
+                    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+                    const note = (value && typeof value === 'object') ? (value.note || null) : null;
+                    rows.push({ user_id: currentUser.id, date, note });
+                }
+                if (!rows.length) { toast('Nothing to import.', 'error'); return; }
+
+                els.importBtn.disabled = true;
+                const { error } = await sb.from('streaks').upsert(rows, { onConflict: 'user_id,date' });
+                els.importBtn.disabled = false;
+
+                if (error) {
+                    console.error('import:', error);
+                    toast('Import failed: ' + error.message, 'error');
+                    return;
+                }
+                toast(`Imported ${rows.length} day${rows.length === 1 ? '' : 's'} ✓`, 'info');
+                await loadStreaks();
+            });
+
+            /* ── auth ────────────────────────────── */
+            let authMode = 'signin';
+
+            function setAuthMode(mode) {
+                authMode = mode;
+                if (mode === 'signin') {
+                    els.authTitle.textContent = 'Welcome back';
+                    els.authSub.textContent = 'Sign in to continue your streak.';
+                    els.authSubmit.textContent = 'Sign in';
+                    els.authSwitch.textContent = 'New here? Create an account';
+                    els.password.autocomplete = 'current-password';
+                } else {
+                    els.authTitle.textContent = 'Create your account';
+                    els.authSub.textContent = 'One email, one password, one streak.';
+                    els.authSubmit.textContent = 'Create account';
+                    els.authSwitch.textContent = 'Already have an account? Sign in';
+                    els.password.autocomplete = 'new-password';
+                }
+                els.authMsg.className = 'auth-msg';
+                els.authMsg.textContent = '';
+            }
+
+            function setAuthMessage(text, type) {
+                els.authMsg.textContent = text;
+                els.authMsg.className = 'auth-msg' + (type ? ' ' + type : '');
+            }
+
+            els.authSwitch.addEventListener('click', () => {
+                setAuthMode(authMode === 'signin' ? 'signup' : 'signin');
+            });
+
+            els.authForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                const email = els.email.value.trim();
+                const password = els.password.value;
+                if (!email || password.length < 6) {
+                    setAuthMessage('Use a valid email and a password of at least 6 characters.', 'error');
+                    return;
+                }
+
+                els.authSubmit.disabled = true;
+                setAuthMessage('', null);
+
+                try {
+                    if (authMode === 'signup') {
+                        const { data, error } = await sb.auth.signUp({ email, password });
+                        if (error) throw error;
+                        if (data.user && !data.session) {
+                            setAuthMessage('Check your email to confirm your account, then sign in.', 'info');
+                        }
+                    } else {
+                        const { error } = await sb.auth.signInWithPassword({ email, password });
+                        if (error) throw error;
+                    }
+                    els.password.value = '';
+                } catch (err) {
+                    setAuthMessage(err.message || 'Something went wrong. Try again.', 'error');
+                } finally {
+                    els.authSubmit.disabled = false;
+                }
+            });
+
+            els.signOut.addEventListener('click', async () => {
+                await sb.auth.signOut();
+            });
+
+            /* ── auth state → UI ─────────────────── */
+            sb.auth.onAuthStateChange((_event, session) => {
+                if (session && session.user) {
+                    currentUser = session.user;
+
+                    // the cleanup: only set the month on first entry, not on hourly token refresh
+                    if (!viewInitialized) {
+                        const t = startOfToday();
+                        viewYear = t.getFullYear();
+                        viewMonth = t.getMonth();
+                        viewInitialized = true;
+                    }
+
+                    // paint instantly from the local mirror (works offline)
+                    const cached = readCache();
+                    state.entries = cached || {};
+
+                    showTracker();
+                    render();
+
+                    // defer the async call OUTSIDE the auth callback (avoids the deadlock)
+                    setTimeout(() => { loadStreaks(); }, 0);
+                } else {
+                    currentUser = null;
+                    state.entries = {};
+                    viewInitialized = false;
+                    showAuth();
+                }
+            });
+
+            /* ── calendar interactions ───────────── */
+            els.grid.addEventListener('click', async (event) => {
+                const cell = event.target.closest('.day');
+                if (!cell || cell.classList.contains('blank') || cell.disabled) return;
+
+                const key = cell.dataset.date;
+                if (key > todayKey()) return;
+
+                // already marked → open the note sheet to edit or unmark
+                if (state.entries[key]) { openNoteEditor(key); return; }
+
+                // not marked → mark it, then offer the note sheet
+                const ok = await markDay(key);
+                if (!ok) return;
+                render();
+                openNoteEditor(key);
+            });
+
+            function shiftMonth(delta) {
+                const d = new Date(viewYear, viewMonth + delta, 1);
+                viewYear = d.getFullYear();
+                viewMonth = d.getMonth();
+                render();
+            }
+
+            els.prev.addEventListener('click', () => shiftMonth(-1));
+            els.next.addEventListener('click', () => shiftMonth(1));
+
+            els.todayBtn.addEventListener('click', () => {
+                const t = startOfToday();
+                viewYear = t.getFullYear();
+                viewMonth = t.getMonth();
+                render();
+            });
+
+            document.addEventListener('keydown', (event) => {
+                if (event.metaKey || event.ctrlKey || event.altKey) return;
+                const tag = (event.target.tagName || '').toLowerCase();
+                if (tag === 'input' || tag === 'textarea') return;
+                if (event.key === 'ArrowLeft') { event.preventDefault(); shiftMonth(-1); }
+                if (event.key === 'ArrowRight') { event.preventDefault(); shiftMonth(1); }
+            });
+
+            /* ── online / offline ────────────────── */
+            window.addEventListener('online', () => { render(); toast('Back online', 'info'); });
+            window.addEventListener('offline', () => { render(); toast('Offline — showing your saved copy', 'error'); });
+
+            /* ── service worker (PWA) ────────────── */
+            function registerServiceWorker() {
+                if (!('serviceWorker' in navigator)) return;
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('./sw.js').catch((err) => {
+                        console.warn('Service worker not registered:', err);
+                    });
+                });
+            }
+
+            /* ── boot ────────────────────────────── */
+            renderWeekdays();
+            setAuthMode('signin');
+            registerServiceWorker();
+
+        })();
+    </script>
+</body>
+
+</html>
